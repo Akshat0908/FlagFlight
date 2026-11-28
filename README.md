@@ -2,6 +2,8 @@
 
 **An incident-response copilot for Flagsmith · Toggle Wars Track 02.** Compare a simulated checkout incident's exposed and control groups, review a containment proposal, and approve a flag change yourself. The existing live Flagsmith path re-reads a flag before writing and verifies the result after writing. It also provides the previous state as a manual rollback instruction.
 
+The dashboard's restrained, animated dark lighting takes inspiration from Scrolltide's free [Aurora hero](https://www.scrolltide.co/templates/aurora); the dashboard and its controls are implemented for this project.
+
 FlagRescue is a prototype for use on your own computer and a dedicated **non-production** Flagsmith environment. Incident data is fixed and synthetic: the exposed group reports 56 failures out of 200, versus 8 out of 200 in the control group. The difference is observational and does not establish causation. There is no live telemetry integration or measured recovery. The incident containment shortcut operates only on the in-memory simulation and is blocked in live mode. The separate live workflow changes an environment-default enabled state, not a staged percentage rollout. It does not automatically roll back, evaluate health metrics, manage segments, or prove that an enable operation is safe. Segment and identity overrides may behave differently. A change by another actor between the final read and PATCH remains possible because the API operation is not an atomic compare-and-swap. Always inspect the actual environment and state before approval.
 
 ## How it works
