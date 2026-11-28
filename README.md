@@ -1,8 +1,8 @@
-# FlagFlight
+# FlagRescue
 
-**A release copilot for Flagsmith · Toggle Wars Track 02.** Describe a change in plain English, inspect the exact flag change, and approve it yourself. FlagFlight re-reads the flag before writing and verifies the result after writing. It also provides the previous state as a manual rollback instruction.
+**An incident-response copilot for Flagsmith · Toggle Wars Track 02.** Compare a simulated checkout incident's exposed and control groups, review a containment proposal, and approve a flag change yourself. The existing live Flagsmith path re-reads a flag before writing and verifies the result after writing. It also provides the previous state as a manual rollback instruction.
 
-FlagFlight is a prototype for use on your own computer and a dedicated **non-production** Flagsmith environment. It changes the environment-default enabled state, not a staged percentage rollout. It does not automatically roll back, evaluate health metrics, manage segments, or prove that an enable operation is safe. Segment and identity overrides may behave differently. A change by another actor between the final read and PATCH remains possible because the API operation is not an atomic compare-and-swap. Always inspect the actual environment and state before approval.
+FlagRescue is a prototype for use on your own computer and a dedicated **non-production** Flagsmith environment. Incident data is fixed and synthetic: the exposed group reports 56 failures out of 200, versus 8 out of 200 in the control group. The difference is observational and does not establish causation. There is no live telemetry integration or measured recovery. The incident containment shortcut operates only on the in-memory simulation and is blocked in live mode. The separate live workflow changes an environment-default enabled state, not a staged percentage rollout. It does not automatically roll back, evaluate health metrics, manage segments, or prove that an enable operation is safe. Segment and identity overrides may behave differently. A change by another actor between the final read and PATCH remains possible because the API operation is not an atomic compare-and-swap. Always inspect the actual environment and state before approval.
 
 ## How it works
 
@@ -30,7 +30,7 @@ Open http://127.0.0.1:8765/. The management token is never exposed to the browse
 
 ## Demo
 
-To explore without credentials, run `FLAGFLIGHT_DEMO=true .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8765`. This runs a deterministic, in-memory simulation: it calls neither Flagsmith nor an AI model, resets on restart, and is visibly labelled. Use “Enable checkout_test”, type `checkout_test ON`, then request the reverse. This demonstrates the UI and approval logic only; it is not evidence of the live integration.
+To explore without credentials, run `FLAGFLIGHT_DEMO=true .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8765`. This runs a deterministic, in-memory simulation: it calls neither Flagsmith nor an AI model, resets on restart, and is visibly labelled. Review the simulated checkout incident, select **Review simulated containment plan**, then type `checkout_test OFF` to approve the simulated change. This demonstrates the UI and approval logic only; it is not evidence of the live integration.
 
 For the real integration:
 

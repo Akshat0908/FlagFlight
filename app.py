@@ -18,7 +18,7 @@ load_dotenv(ROOT/'.env',override=False)
 app=FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 SESSION=secrets.token_urlsafe(32)
 plans={}
-DEMO_STATE={'id':101,'name':'checkout_test','enabled':False}
+DEMO_STATE={'id':101,'name':'checkout_test','enabled':True}
 API='https://api.flagsmith.com/api/v1'
 FREE_MODEL='openrouter/free'
 
@@ -33,6 +33,14 @@ class PlanRequest(BaseModel):
 class ApplyRequest(BaseModel):
     plan_id: str
     confirm: str
+
+@app.get('/api/incident')
+def incident():
+    """Fixed synthetic observations, not live monitoring or causal inference."""
+    return {'source':'synthetic','title':'Checkout failures on Android','flag':'checkout_test',
+            'window':'15-minute simulated window','groups':[{'label':'Exposed to new checkout','failures':56,'requests':200},{'label':'Control checkout','failures':8,'requests':200}],
+            'caveat':'Simulated, observational data. A difference is not proof of causation; group differences or other changes may explain it.',
+            'recommendation':'Investigate checkout_test and review a disable plan in the test environment.'}
 
 def settings():
     return (os.getenv('FLAGSMITH_ENVIRONMENT_KEY',''),os.getenv('FLAGSMITH_MANAGEMENT_TOKEN',''),os.getenv('OPENROUTER_API_KEY',''))
@@ -144,6 +152,13 @@ async def plan(payload: PlanRequest,x_session: str | None=Header(default=None)):
     plans[plan_id]={'flag':flag,'after':proposal.enabled,'expires':time.monotonic()+300,'used':False,'hash':fingerprint(flag)}
     demo=os.getenv('FLAGFLIGHT_DEMO','').lower()=='true'
     return {'plan_id':plan_id,'flag':flag,'after':proposal.enabled,'reason':proposal.reason,'expires_seconds':300,'approval_phrase':f"{flag['name']} {'ON' if proposal.enabled else 'OFF'}",'rollback':f"Set {flag['name']} back to {'ON' if flag['enabled'] else 'OFF'} {'in the simulation' if demo else 'in Flagsmith'}.", 'caveat':'Simulation only: no Flagsmith or AI calls are made.' if demo else 'Changes the environment default, not a percentage rollout. Segment and identity overrides can behave differently.','demo':demo}
+
+@app.post('/api/incident/plan')
+async def incident_plan(x_session: str | None=Header(default=None)):
+    require_session(x_session)
+    if os.getenv('FLAGFLIGHT_DEMO','').lower()!='true':
+        raise HTTPException(403,'Synthetic incident cannot authorize a live flag change')
+    return await plan(PlanRequest(request='Disable checkout_test to investigate the simulated incident'),x_session)
 
 @app.post('/api/apply')
 async def apply(payload: ApplyRequest,x_session: str | None=Header(default=None)):
