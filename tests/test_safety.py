@@ -61,3 +61,14 @@ def test_paginated_inventory_fails_closed(monkeypatch):
     monkeypatch.setattr(app,'flagsmith',response)
     with pytest.raises(Exception,match='pagination'):
         asyncio.run(app.list_flags())
+
+def test_numeric_feature_ids_are_resolved_and_missing_names_fail_closed(monkeypatch):
+    async def states(*_): return {'results':[{'id':7,'feature':45,'enabled':True,'feature_segment':None,'identity':None}], 'next':None}
+    async def names(): return {45:'checkout_test'}
+    monkeypatch.setattr(app,'flagsmith',states)
+    monkeypatch.setattr(app,'sdk_feature_names',names)
+    assert asyncio.run(app.list_flags())==[{'id':7,'name':'checkout_test','enabled':True}]
+    async def missing(): return {}
+    monkeypatch.setattr(app,'sdk_feature_names',missing)
+    with pytest.raises(Exception,match='resolve'):
+        asyncio.run(app.list_flags())

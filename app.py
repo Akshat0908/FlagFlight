@@ -86,8 +86,29 @@ async def list_flags():
     rows=data.get('results',[]) if isinstance(data,dict) else data
     if not isinstance(rows,list):
         raise HTTPException(502,'Unexpected Flagsmith response')
-    # Only environment-default flag states, never segment/identity overrides.
-    return [{'id':row['id'],'name':row.get('feature',{}).get('name','(unnamed)'),'enabled':row['enabled']} for row in rows if isinstance(row,dict) and isinstance(row.get('id'),int) and isinstance(row.get('enabled'),bool) and isinstance(row.get('feature'),dict) and not row.get('feature_segment') and not row.get('identity')]
+    # Management API may return a numeric feature ID rather than an object.
+    # Resolve names against the read-only SDK endpoint for this environment.
+    eligible=[row for row in rows if isinstance(row,dict) and isinstance(row.get('id'),int) and isinstance(row.get('enabled'),bool) and not row.get('feature_segment') and not row.get('identity')]
+    names=await sdk_feature_names() if any(isinstance(row.get('feature'),int) for row in eligible) else {}
+    result=[]
+    for row in eligible:
+        feature=row.get('feature')
+        name=feature.get('name') if isinstance(feature,dict) else names.get(feature)
+        if not isinstance(name,str) or not name:
+            raise HTTPException(502,'Could not safely resolve a Flagsmith feature name')
+        result.append({'id':row['id'],'name':name,'enabled':row['enabled']})
+    return result
+
+async def sdk_feature_names():
+    env,_,_=settings()
+    async with httpx.AsyncClient(timeout=15) as client:
+        response=await client.get(f'{API}/flags/',headers={'X-Environment-Key':env})
+    if response.status_code!=200:
+        raise HTTPException(502,f'Flagsmith SDK returned HTTP {response.status_code}')
+    data=response.json()
+    if not isinstance(data,list):
+        raise HTTPException(502,'Unexpected Flagsmith SDK response')
+    return {r['feature']['id']:r['feature']['name'] for r in data if isinstance(r,dict) and isinstance(r.get('feature'),dict) and isinstance(r['feature'].get('id'),int) and isinstance(r['feature'].get('name'),str)}
 
 def fingerprint(flag):
     return hashlib.sha256(json.dumps(flag,sort_keys=True).encode()).hexdigest()
